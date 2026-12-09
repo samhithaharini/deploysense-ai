@@ -1,0 +1,14 @@
+.env
+backend/.env
+backend/.venv/
+backend/data/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+*.db
+.pytest_cache/
+backend/.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+Thumbs.db
