@@ -163,11 +163,11 @@ npm run build
 
 ## 6. Output Screenshots
 
-### Screenshot 1 (`sc1`): JD, Resume Gap Matching & Day-Wise Study Plan
+### Screenshot 1:
 ![sc1](sc1.png)
 
-### Screenshot 2 (`sc2`): Adaptive Study Guide & Skill-Adaptive Proctored Interview
+### Screenshot 2:
 ![sc2](sc2.png)
 
-### Screenshot 3 (`sc3`): Manager Team Dashboard, Skill Verification & JD Readiness Report
+### Screenshot 3:
 ![sc3](sc3.png)
