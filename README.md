@@ -83,44 +83,7 @@ DeploySense AI replaces guesswork with an auditable, role-governed, 5-step readi
 
 ---
 
-## 4. Architecture
-
-```mermaid
-flowchart LR
-    UI["React 18 + Vite + Tailwind UI<br/>(Associate Track & Manager Dashboard)"]
-    API["FastAPI REST Layer + RBAC<br/>(PBKDF2 + HMAC-SHA256 JWT)"]
-
-    subgraph Core["AI, Assessment & Readiness Engines"]
-        DOC["Doc Parser & Twin<br/>(pypdf, python-docx, Cosine Match)"]
-        ELAI["Adaptive ELAI & Skill Router<br/>(Intro -> Advanced, 6+ Flashcards)"]
-        SBX["Multi-Env Sandbox<br/>(Python AST, Java 22, Node, Git, SQL, No-Code)"]
-        MAD["MAD-HAC Debate Loop<br/>(Interviewer vs Critic, 2 Rounds)"]
-        PRO["Vision & Tab Proctoring<br/>(Pillow + Gemini Vision)"]
-        BKT["BKT Gatekeeper & PDF<br/>(ACPS >= 85%, fpdf2 Report)"]
-    end
-
-    subgraph Data["Persistence & External AI"]
-        DB["SQLite (users, skill_verifications,<br/>study_schedules, interview_slots, notifications)"]
-        STORE["KnowledgeStore JSON<br/>(Associates, Evaluations, BKT State)"]
-        LLM["Async LLM Client<br/>(Gemini / OpenAI + Local Fallback)"]
-    end
-
-    UI -->|"/api/* (Bearer JWT)"| API
-    API --> DOC & ELAI & SBX & MAD & PRO & BKT
-    ELAI & MAD & PRO & DOC --> LLM
-    API & BKT & ELAI --> DB & STORE
-```
-
-### Key Subsystems
-- **Authentication & Authorization** (`auth_service.py`, `manager_service.py`): Salted PBKDF2-HMAC-SHA256 password hashing, HMAC-SHA256 tokens, strict role gates (`associate`, `manager`, `admin`), and team ownership checks (`manager_id`).
-- **Document & Gap Engine** (`doc_parser.py`, `twin_service.py`): Extracts structured JDs and resumes, blocks non-JD/non-resume uploads, and calculates TF cosine similarity plus weighted capability gaps.
-- **Skill-Adaptive Sandbox** (`skill_katas.py`, `sandbox.py`): Isolates and times executions across Python (with `ast.parse` complexity/security inspection + `matplotlib`/`seaborn` support), Java (`javac` + `java`), JavaScript (`node`), Git workflow CLI verification, and SQL (`sqlite3`), while waiving code execution for non-coding skills.
-- **MAD-HAC & Proctoring** (`mad_hac.py`, `proctor_service.py`): 2-round Interviewer/Critic consensus engine paired with Pillow brightness/obstruction checks and Vision AI detection for person count, mobile phones, and earbuds/AirPods.
-- **BKT & JD-Scoped PDF** (`bkt.py`, `pdf_report.py`): Updates posterior skill probabilities (`P_TRANSIT=0.25`, `P_GUESS=0.12`, `P_SLIP=0.08`) and generates JD-only executive PDFs via `fpdf2`.
-
----
-
-## 5. Tech Stacks
+## 4. Tech Stacks
 
 | Layer | Technologies |
 |---|---|
@@ -134,7 +97,7 @@ flowchart LR
 
 ---
 
-## 6. How to Run?
+## 5. How to Run?
 
 ### Prerequisites
 - **Python 3.11+**
@@ -198,9 +161,7 @@ npm run build
 
 ---
 
-## 7. Output Screenshots
-
-> Place your screenshot files (`sc1.png`, `sc2.png`, `sc3.png`) in the repository root (or update the paths below if saved in a folder such as `screenshots/`).
+## 6. Output Screenshots
 
 ### Screenshot 1 (`sc1`): JD, Resume Gap Matching & Day-Wise Study Plan
 ![sc1](sc1.png)
