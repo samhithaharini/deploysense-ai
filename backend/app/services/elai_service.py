@@ -3,6 +3,7 @@ from typing import Literal
 
 from app.schemas import CodingKata, ConceptBlock, ElaiCapsule, ElaiPrepRequest, Flashcard
 from app.services.llm_client import llm_client
+from app.services.skill_katas import build_env_module, detect_skill_environment, env_tutor_lessons
 from app.store import store
 
 
@@ -1010,34 +1011,50 @@ def _introduction_module(skill: str, target: int) -> dict:
 
 
 def _select_curriculum(skill: str, tier: LevelTier, current: int, target: int) -> dict:
-    # 0% / Introduction tier starts from absolute scratch
-    if tier == "Introduction":
-        if skill in SKILL_CURRICULUM and "Beginner" in SKILL_CURRICULUM[skill]:
-            beg = SKILL_CURRICULUM[skill]["Beginner"]
-            intro_block = ConceptBlock(
-                title=f"0. Introduction to {skill} (Starting from {current}%)",
-                explanation=(
-                    f"Welcome! Since your current {skill} level is {current}%, we begin from the fundamentals: "
-                    f"why {skill} matters, its core syntax, and step-by-step safety habits before tackling {target}% target complexity."
-                ),
-                code_example=beg["concepts"][0].code_example if beg["concepts"] else "",
-            )
-            return {
-                "concepts": [intro_block, *beg["concepts"]],
-                "pitfalls": list(beg["pitfalls"]),
-                "flashcards": _ensure_six_plus_flashcards(skill, tier, beg["flashcards"]),
-                "kata": beg["kata"].model_copy(),
-            }
-        return _introduction_module(skill, target)
+    env = detect_skill_environment(skill)
 
-    # 1. Exact skill + level tier match
-    if skill in SKILL_CURRICULUM:
-        mod = SKILL_CURRICULUM[skill][tier]
-        return {**mod, "flashcards": _ensure_six_plus_flashcards(skill, tier, mod["flashcards"])}
+    # 1. Exact Python / React curriculum match
     for key, tiers in SKILL_CURRICULUM.items():
-        if key.lower() in skill.lower() or skill.lower() in key.lower():
+        if key.lower() == skill.lower() or key.lower() in skill.lower() or skill.lower() in key.lower():
+            if tier == "Introduction" and "Beginner" in tiers:
+                beg = tiers["Beginner"]
+                intro_block = ConceptBlock(
+                    title=f"0. Introduction to {skill} (Starting from {current}%)",
+                    explanation=(
+                        f"Welcome! Since your current {skill} level is {current}%, we begin from fundamentals "
+                        f"before tackling {target}% target complexity."
+                    ),
+                    code_example=beg["concepts"][0].code_example if beg["concepts"] else "",
+                )
+                return {
+                    "concepts": [intro_block, *beg["concepts"]],
+                    "pitfalls": list(beg["pitfalls"]),
+                    "flashcards": _ensure_six_plus_flashcards(skill, tier, beg["flashcards"]),
+                    "kata": beg["kata"].model_copy(),
+                }
             mod = tiers[tier]
             return {**mod, "flashcards": _ensure_six_plus_flashcards(skill, tier, mod["flashcards"])}
+
+    # 2. Skill-adaptive environment modules (Java, DataViz matplotlib/seaborn, Git/GitHub, SQL, Non-Coding, JS)
+    if env in ("java", "python_dataviz", "git", "sql", "non_coding", "javascript"):
+        mod = build_env_module(skill, tier, current, target, env)
+        if mod:
+            if tier == "Introduction":
+                intro_block = ConceptBlock(
+                    title=f"0. Introduction to {skill} (Starting from {current}%)",
+                    explanation=(
+                        f"Starting {skill} from {current}% toward {target}%: master core concepts below"
+                        + (" (no coding test required)." if env == "non_coding" else f" in the {env} workspace.")
+                    ),
+                    code_example=mod["concepts"][0].code_example if mod["concepts"] else "",
+                )
+                mod["concepts"] = [intro_block, *mod["concepts"]]
+            mod["flashcards"] = _ensure_six_plus_flashcards(skill, tier, mod["flashcards"])
+            return mod
+
+    # 3. Remaining curated Python architecture skills (Async Concurrency, Kafka)
+    if tier == "Introduction":
+        return _introduction_module(skill, target)
 
     # 2. Curated base skill enriched with level header
     if skill in BASE_CURATED_SKILLS:
@@ -1156,11 +1173,54 @@ def _module_lab_lessons(skill: str, tier: LevelTier, current: int, target: int) 
 
 
 def _ensure_eight_to_ten_tutor_lessons(
-    skill: str, tier: LevelTier, current: int, target: int, concepts: list[ConceptBlock]
+    skill: str, tier: LevelTier, current: int, target: int, concepts: list[ConceptBlock], env: str = "python"
 ) -> list[ConceptBlock]:
-    """Ensure the AI Tutor delivers 8-10 structured, progressive lessons with concrete code examples."""
+    """Ensure the AI Tutor delivers 8-10 structured, progressive lessons tailored to the skill environment."""
     result = [c.model_copy() for c in concepts]
     seen_titles = {c.title.strip().lower() for c in result}
+
+    for env_block in env_tutor_lessons(skill, tier, current, target, env):
+        if len(result) >= 9:
+            break
+        if env_block.title.strip().lower() not in seen_titles:
+            seen_titles.add(env_block.title.strip().lower())
+            result.append(env_block)
+
+    if env in ("java", "git", "sql", "non_coding", "python_dataviz", "javascript"):
+        supplement_templates = [
+            ConceptBlock(
+                title=f"Practice Strategy 1: Common Boundary Failures in {skill}",
+                explanation=f"Always test empty inputs, unexpected types, and edge conditions before submitting in {skill}.",
+                code_example="",
+            ),
+            ConceptBlock(
+                title=f"Practice Strategy 2: Trade-offs & Root-Cause Analysis in {skill}",
+                explanation=f"Explain why you chose your approach, what could fail at scale, and how to validate correctness.",
+                code_example="",
+            ),
+            ConceptBlock(
+                title=f"Practice Strategy 3: Checklist Before Assessment ({tier})",
+                explanation=f"Verify all edge cases for {skill} at {current}% -> {target}% and articulate clear, structured reasoning.",
+                code_example="",
+            ),
+            ConceptBlock(
+                title=f"Practice Strategy 4: Production Reliability in {skill}",
+                explanation=f"Ensure predictable behavior, clear error reporting, and repeatable verification.",
+                code_example="",
+            ),
+            ConceptBlock(
+                title=f"Practice Strategy 5: Self-Review Rubric for {skill}",
+                explanation=f"Review edge cases, failure isolation, and clarity before submitting your final response.",
+                code_example="",
+            ),
+        ]
+        for blk in supplement_templates:
+            if len(result) >= 8:
+                break
+            if blk.title.strip().lower() not in seen_titles:
+                seen_titles.add(blk.title.strip().lower())
+                result.append(blk)
+        return result
 
     if tier == "Introduction":
         extras = [
@@ -1314,11 +1374,12 @@ async def generate_elai_capsule(req: ElaiPrepRequest) -> ElaiCapsule:
     if not target_skill:
         target_skill = associate.gaps[0].skill if associate.gaps else account.skill_rubric[0].skill
 
+    env = detect_skill_environment(target_skill)
     module_track = _detect_module_track(req.focus_module)
     current_score, tier, target_score = _resolve_user_skill_level(associate, account, target_skill)
     module = _select_curriculum(target_skill, tier, current_score, target_score)
 
-    if module_track == "module2_lab":
+    if module_track == "module2_lab" and env == "python":
         lab_concepts, lab_cards = _module_lab_lessons(target_skill, tier, current_score, target_score)
         concepts = lab_concepts
         flashcards = lab_cards
@@ -1354,7 +1415,12 @@ async def generate_elai_capsule(req: ElaiPrepRequest) -> ElaiCapsule:
             "- flashcards: list of 6 to 8 objects {front, back, difficulty} where difficulty is 'Core', 'Deep Dive', or 'Edge Case'."
         ),
         user_prompt=(
-            f"Skill to teach: {target_skill}. "
+            f"Skill to teach: {target_skill} (Environment: {env}). "
+            + ("Use Java code examples. " if env == "java" else "")
+            + ("Use Python matplotlib.pyplot and seaborn code examples. " if env == "python_dataviz" else "")
+            + ("Use Git/GitHub CLI command examples. " if env == "git" else "")
+            + ("Use SQL query examples. " if env == "sql" else "")
+            + ("This is a non-coding skill: leave code_example empty and focus on scenario frameworks. " if env == "non_coding" else "")
             + (f"Specific Module to teach right now: {req.focus_module}. " if req.focus_module else "")
             + f"Employee proficiency: {current_score}% ({tier} level) toward target {target_score}%. "
             f"Target role: {account.account_name}. Employee background: {associate.resume_summary}."
@@ -1398,7 +1464,7 @@ async def generate_elai_capsule(req: ElaiPrepRequest) -> ElaiCapsule:
                 flashcards = _ensure_six_plus_flashcards(target_skill, tier, parsed_fc)
 
     if len(concepts) < 8:
-        concepts = _ensure_eight_to_ten_tutor_lessons(target_skill, tier, current_score, target_score, concepts)
+        concepts = _ensure_eight_to_ten_tutor_lessons(target_skill, tier, current_score, target_score, concepts, env=env)
     flashcards = _ensure_six_plus_flashcards(target_skill, tier, flashcards)
 
     summary_notes = "\n\n".join(f"### {c.title}\n{c.explanation}" for c in concepts)

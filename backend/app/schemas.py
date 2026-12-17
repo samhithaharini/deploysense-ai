@@ -168,9 +168,12 @@ class ConceptBlock(BaseModel):
     code_example: str = ""
 
 
+AssessmentLanguage = Literal["python", "javascript", "java", "git", "sql", "non_coding"]
+
+
 class CodingKata(BaseModel):
     title: str
-    language: Literal["python", "javascript"] = "python"
+    language: AssessmentLanguage = "python"
     prompt: str
     starter_code: str
     sample_strong_answer: str = ""
@@ -265,7 +268,7 @@ class SandboxResult(BaseModel):
 
 
 class SandboxRunRequest(BaseModel):
-    language: Literal["python", "javascript"] = "python"
+    language: AssessmentLanguage = "python"
     code: str
     test_cases: list[str] = Field(default_factory=list)
 
@@ -303,7 +306,7 @@ class InterviewEvaluateRequest(BaseModel):
     question: str
     candidate_answer: str
     code: str = ""
-    language: Literal["python", "javascript"] = "python"
+    language: AssessmentLanguage = "python"
     test_cases: list[str] = Field(default_factory=list)
     proctoring: Optional[ProctoringReport] = None
     schedule_day: Optional[int] = None
@@ -346,6 +349,7 @@ class SkillHeatmapItem(BaseModel):
 class EvaluationSummary(BaseModel):
     evaluation_id: str
     skill_topic: str
+    language: str = "python"
     consensus_score: float
     decision: Literal["PASS", "REMEDIATE"]
     code_passed: bool

@@ -78,6 +78,7 @@ def init_db() -> None:
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "manager_id" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN manager_id TEXT")
+        conn.execute("UPDATE users SET role = 'manager' WHERE role = 'delivery_manager'")
         conn.commit()
     finally:
         conn.close()

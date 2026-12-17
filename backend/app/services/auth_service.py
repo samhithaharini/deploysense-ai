@@ -309,12 +309,13 @@ def register_user(req: RegisterRequest) -> AuthResponse:
         uid = f"usr-{uuid.uuid4().hex[:6]}"
         linked_profile_id = f"prof-{uid}"
         now_iso = datetime.now(timezone.utc).isoformat()
+        normalized_role = "manager" if req.role == "delivery_manager" else req.role
         user = UserRecord(
             user_id=uid,
             name=req.name.strip(),
             username=username,
             email=email,
-            role=req.role,
+            role=normalized_role,
             password_hash=hash_password(req.password),
             linked_associate_id=linked_profile_id,
             manager_id=assigned_manager_id,

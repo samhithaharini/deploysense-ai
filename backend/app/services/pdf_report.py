@@ -58,7 +58,10 @@ def generate_readiness_pdf(dashboard: ReadinessDashboardResponse) -> bytes:
     pdf.set_x(18)
     pdf.set_font("Helvetica", "", 10)
     pdf.set_text_color(71, 85, 105)
-    pdf.cell(120, 6, _safe_text(f"Role: {dashboard.role}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    role_line = f"Role: {dashboard.role}"
+    if dashboard.manager_name:
+        role_line += f"  |  Manager: {dashboard.manager_name}"
+    pdf.cell(120, 6, _safe_text(role_line), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     pdf.set_x(18)
     deploy_txt = "Approved for Deployment" if dashboard.deployment_approved else "Pending Manager Sign-Off"
@@ -100,20 +103,27 @@ def generate_readiness_pdf(dashboard: ReadinessDashboardResponse) -> bytes:
     pdf.set_text_color(71, 85, 105)
     pdf.multi_cell(182, 5.5, _safe_text(dashboard.recommendation))
 
-    # Skill-by-Skill Progress Table
+    # Skill-by-Skill Progress Table (Strictly JD Skills Only)
     pdf.ln(5)
     pdf.set_text_color(15, 23, 42)
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "Skill-by-Skill Readiness Breakdown", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(0, 8, "Target JD Skills Readiness Breakdown", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    jd_skill_names = [item.skill for item in dashboard.skill_heatmap]
+    verified_jd_set = {
+        v.skill_name.strip().lower()
+        for v in (dashboard.verified_skills or [])
+        if v.status == "Verified"
+    }
 
     if not dashboard.skill_heatmap:
         pdf.set_font("Helvetica", "I", 9)
         pdf.set_text_color(100, 116, 139)
-        pdf.cell(0, 7, "No skills mapped yet. Add a Job Description and your skills in Step 1.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 7, "No JD skills mapped yet. Add a Job Description and your skills in Step 1.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     else:
         pdf.set_fill_color(241, 245, 249)
         pdf.set_font("Helvetica", "B", 9)
-        pdf.cell(65, 8, "Skill", border=1, fill=True)
+        pdf.cell(65, 8, "JD Skill", border=1, fill=True)
         pdf.cell(25, 8, "Weight", border=1, align="C", fill=True)
         pdf.cell(52, 8, "Mastery Progress", border=1, align="C", fill=True)
         pdf.cell(20, 8, "Score", border=1, align="C", fill=True)
@@ -123,7 +133,8 @@ def generate_readiness_pdf(dashboard: ReadinessDashboardResponse) -> bytes:
         for item in dashboard.skill_heatmap:
             y_top = pdf.get_y()
             pdf.set_text_color(15, 23, 42)
-            pdf.cell(65, 9, _safe_text(item.skill[:32]), border=1)
+            skill_label = item.skill[:24] + (" [Verified]" if item.skill.strip().lower() in verified_jd_set else "")
+            pdf.cell(65, 9, _safe_text(skill_label), border=1)
             pdf.cell(25, 9, f"{int(item.weight * 100)}%", border=1, align="C")
             pdf.cell(52, 9, "", border=1)
 
@@ -144,31 +155,38 @@ def generate_readiness_pdf(dashboard: ReadinessDashboardResponse) -> bytes:
             pdf.cell(20, 9, f"{item.bkt_mastery}%", border=1, align="C")
             pdf.cell(20, 9, item.status, border=1, align="C", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
-    # Recent Proctored & Practice Evaluations
+    # Recent Proctored & Practice Evaluations (Filtered strictly to JD Skills)
+    def _in_jd(topic: str) -> bool:
+        t = (topic or "").strip().lower()
+        return any(t == j.lower() or t in j.lower() or j.lower() in t for j in jd_skill_names)
+
+    jd_evaluations = [ev for ev in dashboard.recent_evaluations if _in_jd(ev.skill_topic)] if jd_skill_names else []
+
     pdf.ln(6)
     pdf.set_text_color(15, 23, 42)
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "Recent Assessments & Interviews", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(0, 8, "JD Skill Assessments & Interviews", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
-    if not dashboard.recent_evaluations:
+    if not jd_evaluations:
         pdf.set_font("Helvetica", "I", 9)
         pdf.set_text_color(100, 116, 139)
-        pdf.cell(0, 7, "No practice or proctored assessments recorded yet.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 7, "No assessments recorded for the target JD skills yet.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     else:
         pdf.set_fill_color(241, 245, 249)
         pdf.set_font("Helvetica", "B", 9)
-        pdf.cell(64, 8, "Skill Topic", border=1, fill=True)
-        pdf.cell(28, 8, "Code Tests", border=1, align="C", fill=True)
+        pdf.cell(64, 8, "JD Skill Topic", border=1, fill=True)
+        pdf.cell(28, 8, "Practical Check", border=1, align="C", fill=True)
         pdf.cell(36, 8, "Proctoring", border=1, align="C", fill=True)
         pdf.cell(24, 8, "Score", border=1, align="C", fill=True)
         pdf.cell(30, 8, "Decision", border=1, align="C", fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
         pdf.set_font("Helvetica", "", 9)
-        for ev in dashboard.recent_evaluations[:8]:
+        for ev in jd_evaluations[:8]:
             pdf.set_text_color(15, 23, 42)
             proc_txt = f"Yes ({int(ev.integrity_score)}%)" if ev.proctored else "Practice"
+            check_txt = "Scenario" if ev.language == "non_coding" else ("Passed" if ev.code_passed else "Failed")
             pdf.cell(64, 8, _safe_text(ev.skill_topic[:32]), border=1)
-            pdf.cell(28, 8, "Passed" if ev.code_passed else "Failed", border=1, align="C")
+            pdf.cell(28, 8, check_txt, border=1, align="C")
             pdf.cell(36, 8, proc_txt, border=1, align="C")
             pdf.cell(24, 8, f"{ev.consensus_score}%", border=1, align="C")
             pdf.cell(30, 8, ev.decision, border=1, align="C", new_x=XPos.LMARGIN, new_y=YPos.NEXT)

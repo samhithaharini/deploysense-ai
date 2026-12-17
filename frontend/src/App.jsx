@@ -322,7 +322,9 @@ export default function App() {
               <UserCircle2 className="h-4 w-4 text-indigo-600" />
               <span className="font-semibold text-indigo-950">{currentUser.name}</span>
               <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
-                {currentUser.role.replace('_', ' ')}
+                {isManagerRole(currentUser.role) && currentUser.role !== 'admin'
+                  ? 'Manager'
+                  : currentUser.role.replace('_', ' ')}
               </span>
             </button>
 
@@ -410,6 +412,10 @@ export default function App() {
               refreshNotifications();
             }}
             onLaunchElai={handleLaunchElaiFromGap}
+            onGoToSchedule={(skill) => {
+              if (skill) setTargetSkill(skill);
+              setActiveTab('schedule');
+            }}
             onGoToProfile={() => setActiveTab('profile')}
           />
         )}

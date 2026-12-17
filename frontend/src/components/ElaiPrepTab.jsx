@@ -296,10 +296,21 @@ export default function ElaiPrepTab({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-base font-bold text-slate-900">
                   <Code2 className="h-5 w-5 text-indigo-600" />
-                  End-of-Lesson Coding Check
+                  {capsule.coding_kata.language === 'non_coding'
+                    ? 'End-of-Lesson Scenario Check'
+                    : capsule.coding_kata.language === 'git'
+                    ? 'End-of-Lesson Git CLI Check'
+                    : 'End-of-Lesson Coding Check'}
                 </div>
                 <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700">
-                  {capsule.coding_kata.language}
+                  {{
+                    python: 'Python 3',
+                    javascript: 'JavaScript',
+                    java: 'Java 22',
+                    git: 'Git & GitHub CLI',
+                    sql: 'SQL (SQLite)',
+                    non_coding: 'No Coding Required',
+                  }[capsule.coding_kata.language] || capsule.coding_kata.language}
                 </span>
               </div>
 
@@ -327,7 +338,11 @@ export default function ElaiPrepTab({
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500"
               >
                 <Play className="h-4 w-4" />
-                Start Proctored Coding Assessment
+                {capsule.coding_kata.language === 'non_coding'
+                  ? 'Start Proctored Scenario Assessment'
+                  : capsule.coding_kata.language === 'git'
+                  ? 'Start Proctored Git Assessment'
+                  : 'Start Proctored Coding Assessment'}
               </button>
 
               <button

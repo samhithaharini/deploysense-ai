@@ -596,7 +596,7 @@ def submit_mcq_quiz(req: MCQSubmitRequest, user_id: str, user_role: str) -> MCQS
     if not quiz:
         raise ValueError("Quiz session not found or expired. Please generate a new MCQ quiz.")
 
-    if quiz.owner_user_id != user_id and user_role not in {"delivery_manager", "admin"}:
+    if quiz.owner_user_id != user_id and user_role not in {"manager", "delivery_manager", "admin"}:
         raise PermissionError("You are not authorized to submit another user's MCQ assessment.")
 
     if quiz.submitted:

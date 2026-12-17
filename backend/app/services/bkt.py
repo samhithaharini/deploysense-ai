@@ -32,21 +32,47 @@ def bkt_posterior(prior_p: float, correct: bool, score_ratio: float) -> float:
     return round(max(0.05, min(0.99, updated)), 4)
 
 
-def _has_any_assessment(associate_id: str) -> bool:
-    return bool(store.get_evaluations(associate_id)) or bool(store.bkt_history.get(associate_id))
+def _skill_matches_jd(skill_name: str, jd_skills: list[str]) -> bool:
+    s = (skill_name or "").strip().lower()
+    if not s:
+        return False
+    for jd in jd_skills:
+        j = jd.strip().lower()
+        if s == j or s in j or j in s:
+            return True
+    return False
+
+
+def _has_any_assessment(associate_id: str, jd_skills: list[str] | None = None) -> bool:
+    evals = store.get_evaluations(associate_id)
+    hist = store.bkt_history.get(associate_id, [])
+    if jd_skills:
+        return any(_skill_matches_jd(ev.skill_topic, jd_skills) for ev in evals) or any(
+            _skill_matches_jd(pt.skill, jd_skills) for pt in hist
+        )
+    return bool(evals) or bool(hist)
 
 
 def compute_acps(associate_id: str, account_id: str) -> float:
-    """Compute verified Readiness Score (ACPS). Returns 0.0 until at least 1 assessment is submitted."""
+    """Compute verified Readiness Score (ACPS). Returns 0.0 until at least 1 JD-skill assessment is submitted."""
     account = store.get_account(account_id) if account_id else None
     if not account or not account.skill_rubric:
         return 0.0
-    if not _has_any_assessment(associate_id):
+    jd_skills = [item.skill for item in account.skill_rubric]
+    if not _has_any_assessment(associate_id, jd_skills):
         return 0.0
 
     skill_state = store.bkt_skill_state.get(associate_id, {})
-    assessed_skills = {pt.skill.lower() for pt in store.bkt_history.get(associate_id, [])}
-    assessed_skills |= {ev.skill_topic.lower() for ev in store.get_evaluations(associate_id)}
+    assessed_skills = {
+        pt.skill.lower()
+        for pt in store.bkt_history.get(associate_id, [])
+        if _skill_matches_jd(pt.skill, jd_skills)
+    }
+    assessed_skills |= {
+        ev.skill_topic.lower()
+        for ev in store.get_evaluations(associate_id)
+        if _skill_matches_jd(ev.skill_topic, jd_skills)
+    }
 
     total_w = sum(item.weight for item in account.skill_rubric) or 1.0
     weighted_prob = 0.0
@@ -148,12 +174,21 @@ def build_readiness_dashboard(associate_id: str) -> ReadinessDashboardResponse:
             last_updated_at=associate.updated_at,
         )
 
-    has_assessed = _has_any_assessment(associate_id)
+    jd_skills = [item.skill for item in account.skill_rubric]
+    has_assessed = _has_any_assessment(associate_id, jd_skills)
     skill_state = store.bkt_skill_state.get(associate_id, {})
     acps = compute_acps(associate_id, account.account_id)
 
-    assessed_skills = {pt.skill.lower() for pt in store.bkt_history.get(associate_id, [])}
-    assessed_skills |= {ev.skill_topic.lower() for ev in store.get_evaluations(associate_id)}
+    assessed_skills = {
+        pt.skill.lower()
+        for pt in store.bkt_history.get(associate_id, [])
+        if _skill_matches_jd(pt.skill, jd_skills)
+    }
+    assessed_skills |= {
+        ev.skill_topic.lower()
+        for ev in store.get_evaluations(associate_id)
+        if _skill_matches_jd(ev.skill_topic, jd_skills)
+    }
 
     has_input = bool(associate.current_skills) or has_assessed
     heatmap: list[SkillHeatmapItem] = []
@@ -209,6 +244,7 @@ def build_readiness_dashboard(associate_id: str) -> ReadinessDashboardResponse:
         EvaluationSummary(
             evaluation_id=ev.evaluation_id,
             skill_topic=ev.skill_topic,
+            language=ev.sandbox_result.ast_report.language,
             consensus_score=ev.meta_supervisor.consensus_score,
             decision=ev.meta_supervisor.decision,
             code_passed=ev.sandbox_result.passed,
@@ -217,6 +253,11 @@ def build_readiness_dashboard(associate_id: str) -> ReadinessDashboardResponse:
             created_at=ev.created_at,
         )
         for ev in reversed(store.get_evaluations(associate_id))
+        if _skill_matches_jd(ev.skill_topic, jd_skills)
+    ]
+
+    jd_bkt_history = [
+        pt for pt in store.bkt_history.get(associate_id, []) if _skill_matches_jd(pt.skill, jd_skills)
     ]
 
     from app.services.schedule_service import get_study_schedule
@@ -242,7 +283,7 @@ def build_readiness_dashboard(associate_id: str) -> ReadinessDashboardResponse:
         deployment_approved=store.deployment_approvals.get(associate_id, False),
         recommendation=recommendation,
         skill_heatmap=heatmap,
-        bkt_history=store.bkt_history.get(associate_id, []),
+        bkt_history=jd_bkt_history,
         recent_evaluations=evals,
         verified_skills=verified_skills,
         current_skills=associate.current_skills,

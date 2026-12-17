@@ -26,6 +26,7 @@ export default function AccountGapTab({
   onAccountDeleted,
   onAssociateUpdated,
   onLaunchElai,
+  onGoToSchedule,
   onGoToProfile,
 }) {
   const [error, setError] = useState('');
@@ -50,7 +51,7 @@ export default function AccountGapTab({
   const [candSkillLevel, setCandSkillLevel] = useState(75);
   const [candSummary, setCandSummary] = useState('');
 
-  const isManager = currentUser?.role === 'delivery_manager' || currentUser?.role === 'admin';
+  const isManager = ['manager', 'delivery_manager', 'admin'].includes(currentUser?.role);
   const hasAccounts = accounts.length > 0;
   const userHasSkills =
     selectedAssociate && Object.keys(selectedAssociate.current_skills || {}).length > 0;
@@ -179,11 +180,11 @@ export default function AccountGapTab({
         </div>
         {hasAccounts && userHasSkills && topGap && (
           <button
-            onClick={() => onLaunchElai(topGap.skill)}
+            onClick={() => (onGoToSchedule ? onGoToSchedule(topGap.skill) : onLaunchElai(topGap.skill))}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500"
           >
             <Sparkles className="h-4 w-4" />
-            Study Top Gap: {topGap.skill}
+            Plan Day-Wise Roadmap: {topGap.skill}
             <ArrowRight className="h-4 w-4" />
           </button>
         )}
@@ -578,7 +579,7 @@ export default function AccountGapTab({
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h3 className="text-sm font-bold text-slate-900">Skill Match Breakdown</h3>
-          <p className="mb-4 text-xs text-slate-500">Pick any skill below to study and practice.</p>
+          <p className="mb-4 text-xs text-slate-500">Pick any skill below to open your Day-Wise Study Plan in Step 2.</p>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {gaps.map((gap) => {
@@ -620,11 +621,11 @@ export default function AccountGapTab({
                   </div>
 
                   <button
-                    onClick={() => onLaunchElai(gap.skill)}
+                    onClick={() => (onGoToSchedule ? onGoToSchedule(gap.skill) : onLaunchElai(gap.skill))}
                     className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-600 hover:text-white transition"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    Study &amp; Practice
+                    Go to Day-Wise Plan
                   </button>
                 </div>
               );

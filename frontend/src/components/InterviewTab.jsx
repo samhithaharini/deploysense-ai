@@ -398,6 +398,47 @@ export default function InterviewTab({
     setSandboxOnlyResult(null);
   }
 
+  const activeLang = language || 'python';
+  const isNonCoding = activeLang === 'non_coding';
+  const ENV_META = {
+    python: {
+      file: 'solution.py',
+      label: 'Python 3',
+      runBtn: 'Run Python Tests',
+      hint: 'Explain your approach clearly and implement input checks with try/except or raise ValueError (for Data Visualization use matplotlib.pyplot & seaborn with axis titles/labels and empty-data guards).',
+    },
+    java: {
+      file: 'Solution.java',
+      label: 'Java 22',
+      runBtn: 'Compile & Run Java Tests',
+      hint: 'Explain your approach clearly in Java and guard null inputs with IllegalArgumentException and try/catch error isolation.',
+    },
+    javascript: {
+      file: 'solution.js',
+      label: 'JavaScript',
+      runBtn: 'Run JS Tests',
+      hint: 'Explain your approach clearly and validate inputs (Array.isArray) with try/catch error handling.',
+    },
+    git: {
+      file: 'git-commands.sh',
+      label: 'Git & GitHub CLI',
+      runBtn: 'Validate Git Workflow',
+      hint: 'Enter one Git/GitHub command per line: create a feature branch (git checkout -b / switch -c), commit cleanly, run git fetch & git rebase origin/main, and never force-push to main.',
+    },
+    sql: {
+      file: 'query.sql',
+      label: 'SQL (SQLite)',
+      runBtn: 'Run SQL Query Tests',
+      hint: 'Write a clean SELECT query using WHERE filtering, GROUP BY aggregation, COALESCE null-safety, and deterministic ORDER BY.',
+    },
+    non_coding: {
+      file: 'Scenario Assessment',
+      label: 'Non-Coding (No Code)',
+      runBtn: '',
+      hint: 'No coding test is required for this skill. Explain stakeholder priorities, scope/risk trade-offs, root-cause mitigation, and measurable metrics.',
+    },
+  };
+  const envMeta = ENV_META[activeLang] || ENV_META.python;
   const activeSandbox = evaluationResult?.sandbox_result || sandboxOnlyResult;
 
   return (
@@ -419,7 +460,7 @@ export default function InterviewTab({
             }`}
           >
             <Terminal className="h-3.5 w-3.5" />
-            Coding &amp; Verbal Interview
+            {isNonCoding ? 'Scenario & Verbal Interview' : 'Coding & Verbal Interview'}
           </button>
           <button
             type="button"
@@ -735,7 +776,7 @@ export default function InterviewTab({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
-                  Coding Assessment · {skillTopic} {scheduleDay ? `· Day ${scheduleDay}` : ''}
+                  {envMeta.label} Assessment · {skillTopic} {scheduleDay ? `· Day ${scheduleDay}` : ''}
                 </span>
                 <h2 className="mt-1.5 text-base font-bold text-slate-900">{question}</h2>
               </div>
@@ -768,9 +809,7 @@ export default function InterviewTab({
 
             {showHint && (
               <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900">
-                <strong>Tip:</strong> Explain your approach clearly and implement input checks with{' '}
-                <code className="rounded bg-white px-1 py-0.5 font-mono">try/except</code> or{' '}
-                <code className="rounded bg-white px-1 py-0.5 font-mono">raise ValueError</code> for invalid edge cases.
+                <strong>Tip:</strong> {envMeta.hint}
               </div>
             )}
           </div>
@@ -780,7 +819,9 @@ export default function InterviewTab({
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="mb-2.5 flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-800">
-                    1. Explain Your Approach (Speak or Type)
+                    {isNonCoding
+                      ? '1. Your Scenario / Conceptual Response (Speak or Type — No Code Required)'
+                      : '1. Explain Your Approach (Speak or Type)'}
                   </label>
                   <button
                     type="button"
@@ -796,7 +837,7 @@ export default function InterviewTab({
                   </button>
                 </div>
                 <textarea
-                  rows={3}
+                  rows={isNonCoding ? 8 : 3}
                   value={candidateAnswer}
                   onPaste={() => {
                     if (proctoringActive) {
@@ -805,28 +846,54 @@ export default function InterviewTab({
                     }
                   }}
                   onChange={(e) => onUpdateInterviewState({ candidateAnswer: e.target.value })}
-                  placeholder="Write your explanation here..."
+                  placeholder={
+                    isNonCoding
+                      ? 'Describe your step-by-step approach, stakeholder priorities, trade-offs, risks, and measurable metrics...'
+                      : 'Write your explanation here...'
+                  }
                   className="w-full rounded-xl border border-slate-300 bg-slate-50/50 p-3 text-xs leading-relaxed text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
+
+                {isNonCoding && (
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Non-coding skill mode: evaluated directly on clarity, structure, and domain trade-offs.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleEvaluateMadHac}
+                      disabled={evaluating}
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {evaluating ? 'Reviewing...' : 'Submit Scenario Assessment'}
+                    </button>
+                  </div>
+                )}
               </div>
 
+              {!isNonCoding && (
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5 text-white">
                   <div className="flex items-center gap-2">
                     <Terminal className="h-4 w-4 text-emerald-400" />
                     <span className="font-mono text-xs font-semibold text-slate-200">
-                      {language === 'python' ? 'solution.py' : 'solution.js'}
+                      {envMeta.file}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <select
-                      value={language}
+                      value={activeLang}
                       onChange={(e) => onUpdateInterviewState({ language: e.target.value })}
                       className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono text-xs text-slate-200"
                     >
                       <option value="python">Python 3</option>
+                      <option value="java">Java 22</option>
                       <option value="javascript">JavaScript</option>
+                      <option value="git">Git &amp; GitHub CLI</option>
+                      <option value="sql">SQL (SQLite)</option>
+                      <option value="non_coding">Non-Coding (No Code)</option>
                     </select>
                     {starterCode && (
                       <button
@@ -889,7 +956,7 @@ export default function InterviewTab({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-100 disabled:opacity-50"
                   >
                     <Play className="h-3.5 w-3.5 text-emerald-600" />
-                    {runningSandbox ? 'Running...' : 'Run Code Tests'}
+                    {runningSandbox ? 'Running...' : envMeta.runBtn}
                   </button>
 
                   <button
@@ -931,7 +998,13 @@ export default function InterviewTab({
                               : 'bg-rose-100 text-rose-800'
                           }`}
                         >
-                          {activeSandbox.ast_report.has_error_handling ? '✓ Error Handling' : '✗ Error Handling'}
+                          {activeSandbox.ast_report.has_error_handling
+                            ? activeLang === 'git'
+                              ? '✓ Safe Sync'
+                              : '✓ Error Handling'
+                            : activeLang === 'git'
+                            ? '✗ Safe Sync'
+                            : '✗ Error Handling'}
                         </span>
                         <span
                           className={`rounded-full px-2.5 py-0.5 font-semibold ${
@@ -940,7 +1013,13 @@ export default function InterviewTab({
                               : 'bg-amber-100 text-amber-800'
                           }`}
                         >
-                          {activeSandbox.ast_report.has_edge_case_guards ? '✓ Edge Guards' : '✗ Edge Guards'}
+                          {activeSandbox.ast_report.has_edge_case_guards
+                            ? activeLang === 'git'
+                              ? '✓ Branch Guard'
+                              : '✓ Edge Guards'
+                            : activeLang === 'git'
+                            ? '✗ Branch Guard'
+                            : '✗ Edge Guards'}
                         </span>
                       </div>
                     </div>
@@ -953,6 +1032,7 @@ export default function InterviewTab({
                   </div>
                 )}
               </div>
+              )}
             </div>
 
             {/* Right: AI Review Panel */}

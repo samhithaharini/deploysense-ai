@@ -24,8 +24,11 @@ KNOWN_SKILL_PATTERNS: list[tuple[str, list[str]]] = [
     ("Docker", ["docker", "dockerfile", "container"]),
     ("Kubernetes", ["kubernetes", "k8s", "helm"]),
     ("Generative AI & LLMs", ["llm", "gemini", "openai", "langchain", "langgraph", "rag", "prompt engineering"]),
+    ("Data Visualization", ["data visualization", "matplotlib", "seaborn", "pyplot", "plotly", "tableau", "power bi"]),
+    ("Git & GitHub", ["git", "github", "gitlab", "ci/cd", "jenkins", "github actions"]),
+    ("Agile & Scrum", ["agile", "scrum", "kanban", "sprint planning", "scrum master"]),
+    ("Communication & Leadership", ["communication", "stakeholder management", "leadership", "mentoring"]),
     ("System Design", ["system design", "microservices", "load balancer", "caching", "distributed"]),
-    ("Git & CI/CD", ["git", "github", "gitlab", "ci/cd", "jenkins", "github actions"]),
 ]
 
 COMPANY_MARKERS = [

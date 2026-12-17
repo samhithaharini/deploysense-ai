@@ -747,7 +747,9 @@ export default function ManagerDashboardTab({ currentUser }) {
                             <div>
                               <div className="font-bold text-slate-900">{ev.skill_topic}</div>
                               <div className="text-[11px] text-slate-500">
-                                Code: {ev.code_passed ? 'Passed' : 'Needs work'}
+                                {ev.language === 'non_coding'
+                                  ? 'Scenario (No Code)'
+                                  : `Code: ${ev.code_passed ? 'Passed' : 'Needs work'}`}
                                 {ev.proctored
                                   ? ` · Integrity ${Math.round(ev.integrity_score)}%`
                                   : ''}
